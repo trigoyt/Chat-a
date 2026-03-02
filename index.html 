@@ -1,0 +1,1136 @@
+<!-- --- START OF FILE chat app final updated v2.html --- -->
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>NativeChat Premium</title>
+    
+    <!-- Fonts & Icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        /* ------------------- CSS VARIABLES ------------------- */
+        :root {
+            --primary-grad: linear-gradient(45deg, #833ab4, #fd1d1d, #fcb045);
+            --blue-tick: #1DA1F2;
+            --header-bg: linear-gradient(45deg, #833ab4, #fd1d1d, #fcb045);
+            --bg-color: #f0f2f5;
+            --chat-bg: #e5ddd5;
+            --msg-sent: #dcf8c6;
+            --msg-recv: #ffffff;
+            --white: #ffffff;
+            --dark: #1f1f1f;
+            --gray: #888;
+            --green-badge: #00e676;
+            --shadow: 0 4px 15px rgba(0,0,0,0.1);
+            --font: 'Poppins', sans-serif;
+        }
+
+        /* THEME CLASSES */
+        .theme-love { --header-bg: linear-gradient(45deg, #ff9a9e, #fad0c4); --chat-bg: #ffebee; --msg-sent: #ffcdd2; }
+        .theme-ocean { --header-bg: linear-gradient(45deg, #2193b0, #6dd5ed); --chat-bg: #e0f7fa; --msg-sent: #b2ebf2; }
+        .theme-forest { --header-bg: linear-gradient(45deg, #11998e, #38ef7d); --chat-bg: #e8f5e9; --msg-sent: #c8e6c9; }
+        .theme-sunset { --header-bg: linear-gradient(45deg, #ff512f, #dd2476); --chat-bg: #fff3e0; --msg-sent: #ffe0b2; }
+        .theme-galaxy { --header-bg: linear-gradient(45deg, #654ea3, #eaafc8); --chat-bg: #f3e5f5; --msg-sent: #e1bee7; }
+        .theme-midnight { --header-bg: linear-gradient(45deg, #232526, #414345); --chat-bg: #2c3e50; --msg-sent: #34495e; --msg-recv: #ecf0f1; color: #fff; }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body { font-family: var(--font); background: var(--bg-color); height: 100vh; overflow: hidden; color: var(--dark); }
+        
+        /* ------------------- LAYOUT ------------------- */
+        #app { width: 100%; height: 100%; position: relative; max-width: 500px; margin: 0 auto; background: #fff; box-shadow: 0 0 20px rgba(0,0,0,0.05); overflow: hidden; }
+        
+        .screen {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--white); display: flex; flex-direction: column;
+            transform: translateX(100%); transition: transform 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            z-index: 10;
+        }
+        .screen.active { transform: translateX(0); z-index: 20; }
+        
+        /* ------------------- AUTH ------------------- */
+        #auth-screen { justify-content: center; align-items: center; padding: 30px; text-align: center; }
+        .auth-logo { font-size: 80px; background: var(--primary-grad); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 20px; }
+        
+        .custom-input { width: 100%; padding: 12px 15px; border: 1px solid #ddd; border-radius: 25px; outline: none; margin-bottom: 10px; font-family: var(--font); transition: 0.3s; }
+        .custom-input:focus { border-color: #fd1d1d; }
+        .btn-primary { width: 100%; padding: 12px; border: none; border-radius: 25px; background: var(--primary-grad); color: white; font-weight: 600; cursor: pointer; box-shadow: var(--shadow); margin-top: 10px; }
+        
+        .hidden { display: none; }
+
+        /* ------------------- MAIN UI ------------------- */
+        .app-header { padding: 15px 20px; background: var(--primary-grad); color: white; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        .scroll-content { flex: 1; overflow-y: auto; padding-bottom: 70px; background: #fff; }
+
+        .fab { position: absolute; bottom: 80px; right: 20px; width: 55px; height: 55px; background: var(--primary-grad); border-radius: 50%; color: white; display: flex; justify-content: center; align-items: center; font-size: 22px; box-shadow: 0 5px 15px rgba(0,0,0,0.3); cursor: pointer; z-index: 40; transition: transform 0.2s; }
+        .fab:active { transform: scale(0.9); }
+
+        .bottom-nav { position: absolute; bottom: 0; width: 100%; height: 60px; background: white; display: flex; justify-content: space-around; align-items: center; border-top: 1px solid #eee; z-index: 30; }
+        .nav-item { display: flex; flex-direction: column; align-items: center; color: var(--gray); font-size: 18px; cursor: pointer; }
+        .nav-item.active { color: #fd1d1d; }
+        .nav-label { font-size: 10px; margin-top: 2px; }
+
+        /* ------------------- CHAT LIST ------------------- */
+        .chat-item { display: flex; align-items: center; padding: 15px; border-bottom: 1px solid #f5f5f5; cursor: pointer; position: relative; }
+        .chat-item:active { background: #fafafa; }
+        .avatar-container { position: relative; margin-right: 15px; }
+        .avatar { width: 50px; height: 50px; border-radius: 50%; object-fit: cover; background: #eee; }
+        .unread-dot { position: absolute; bottom: 2px; right: 0; width: 14px; height: 14px; background: var(--green-badge); border: 2px solid white; border-radius: 50%; display: none; }
+        .chat-item.unread .unread-dot { display: block; }
+        .chat-item.unread .chat-last-msg { font-weight: 700; color: black; }
+        .chat-info { flex: 1; overflow: hidden; }
+        .chat-name { font-weight: 600; font-size: 15px; margin-bottom: 3px; display: flex; align-items: center;}
+        .chat-last-msg { font-size: 13px; color: var(--gray); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        
+        /* ------------------- PROFILE & UPLOAD UI ------------------- */
+        .profile-pic-wrapper {
+            position: relative;
+            width: 110px;
+            height: 110px;
+            margin: 0 auto 10px auto;
+            cursor: pointer;
+        }
+        .profile-pic-img {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 3px solid #fd1d1d;
+        }
+        .camera-overlay {
+            position: absolute;
+            bottom: 5px;
+            right: 5px;
+            background: #fd1d1d;
+            color: white;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border: 2px solid white;
+            font-size: 14px;
+        }
+
+        /* ------------------- BADGE & PREMIUM UI ------------------- */
+        .verified-badge { 
+            color: var(--blue-tick); 
+            margin-left: 5px; 
+            font-size: 14px; 
+            display: none; 
+            filter: drop-shadow(0 1px 1px rgba(0,0,0,0.1));
+        }
+
+        .premium-header { padding: 20px; text-align: center; background: #fff; }
+        .premium-icon { font-size: 40px; background: var(--primary-grad); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 10px; }
+        
+        .plan-card {
+            margin: 15px 20px; padding: 20px; border-radius: 15px;
+            background: #fff; box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            border: 1px solid #eee; position: relative; overflow: hidden;
+            transition: transform 0.2s;
+        }
+        .plan-card:active { transform: scale(0.98); }
+        .plan-card.active-sub { border: 2px solid #00e676; background: #e8f5e9; }
+        .plan-name { font-weight: 700; font-size: 18px; margin-bottom: 5px; color: #333; }
+        .plan-price { font-size: 24px; font-weight: bold; color: #fd1d1d; }
+        .plan-duration { font-size: 12px; color: #888; }
+        .best-value { position: absolute; top: 10px; right: 10px; background: #FFD700; padding: 4px 10px; border-radius: 15px; font-size: 10px; color: black; font-weight: bold; }
+        
+        .active-plan-chip {
+            background: linear-gradient(45deg, #1DA1F2, #00d2ff);
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-top: 5px;
+            display: none;
+            box-shadow: 0 3px 10px rgba(29, 161, 242, 0.3);
+        }
+
+        .warning-text {
+            color: red;
+            font-weight: bold;
+            font-size: 13px;
+            background: #fff0f0;
+            padding: 10px;
+            border: 1px solid red;
+            border-radius: 5px;
+            margin: 10px 20px;
+            text-align: center;
+            animation: blinkRed 2s infinite;
+        }
+        @keyframes blinkRed { 50% { border-color: transparent; color: #d32f2f; } }
+
+        .upload-box {
+            border: 2px dashed #ccc; padding: 20px; border-radius: 10px;
+            margin-bottom: 15px; cursor: pointer; background: #f9f9f9;
+        }
+        .screenshot-preview { width: 100%; max-height: 200px; object-fit: contain; margin-top: 10px; display: none; border-radius: 8px; border: 1px solid #ddd; }
+
+        /* ------------------- CHAT ROOM ------------------- */
+        #chat-room { background: var(--chat-bg); transition: background 0.3s; }
+        .chat-header { background: var(--header-bg); padding: 10px 15px; display: flex; align-items: center; color: white; transition: background 0.3s; }
+        .back-btn { margin-right: 10px; font-size: 18px; cursor: pointer; }
+        .header-avatar { width: 35px; height: 35px; border-radius: 50%; margin-right: 10px; background: white; object-fit: cover; }
+        .messages-container { flex: 1; padding: 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+        .msg { max-width: 75%; padding: 8px 12px; border-radius: 10px; font-size: 14px; position: relative; word-wrap: break-word; box-shadow: 0 1px 2px rgba(0,0,0,0.1); user-select: none; }
+        .msg.sent { align-self: flex-end; background: var(--msg-sent); border-top-right-radius: 0; transition: background 0.3s; }
+        .msg.received { align-self: flex-start; background: var(--msg-recv); border-top-left-radius: 0; }
+        .msg-time { font-size: 9px; color: var(--gray); display: block; text-align: right; margin-top: 3px; }
+        
+        .chat-footer-wrapper { background: white; width:100%; display: flex; flex-direction: column; }
+        .limit-indicator { font-size: 10px; color: #666; padding: 2px 15px; background: #f9f9f9; text-align: center; border-top: 1px solid #eee; display: none; }
+        .limit-indicator span { font-weight: bold; color: #fd1d1d; }
+
+        .chat-input-area { padding: 10px; background: white; display: flex; align-items: center; gap: 10px; }
+        .msg-input { flex: 1; border: none; background: #f0f0f0; padding: 10px 15px; border-radius: 20px; outline: none; }
+        .send-btn { width: 40px; height: 40px; border-radius: 50%; background: var(--primary-grad); color: white; border: none; font-size: 16px; cursor: pointer; }
+
+        /* ------------------- EXTRAS ------------------- */
+        .search-bar { padding: 15px; background: white; border-bottom: 1px solid #f0f0f0; }
+        .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 100; display: none; justify-content: center; align-items: center; }
+        .modal-box { background: white; width: 85%; padding: 20px; border-radius: 15px; animation: popIn 0.3s; text-align: center; max-height: 90vh; overflow-y: auto; }
+        @keyframes popIn { from{transform: scale(0.8); opacity:0} to{transform: scale(1); opacity:1} }
+        .theme-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 15px; }
+        .theme-opt { height: 40px; border-radius: 8px; cursor: pointer; border: 2px solid transparent; }
+        .code-display { font-size: 24px; font-weight: bold; letter-spacing: 5px; margin: 15px 0; color: #333; }
+        .context-menu { position: fixed; background: white; box-shadow: 0 4px 15px rgba(0,0,0,0.2); border-radius: 8px; z-index: 200; display: none; overflow: hidden; width: 150px; text-align: left; }
+        .ctx-item { padding: 12px 15px; font-size: 14px; color: red; font-weight: 500; cursor: pointer; }
+        .ctx-item:active { background: #eee; }
+        .toast { position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%); background: #333; color: white; padding: 10px 20px; border-radius: 20px; font-size: 12px; opacity: 0; pointer-events: none; transition: 0.3s; z-index: 200; }
+        .toast.show { opacity: 1; bottom: 90px; }
+        .profile-label { font-size: 11px; color: var(--gray); text-align: left; display: block; margin-top: 15px; margin-bottom: 5px; }
+    </style>
+</head>
+<body>
+
+    <div id="app">
+        
+        <!-- === AUTH SCREEN === -->
+        <div id="auth-screen" class="screen active">
+            <div style="width:100%">
+                <div class="auth-logo"><i class="fab fa-whatsapp"></i></div>
+                <h2 style="margin-bottom: 10px;">NativeChat</h2>
+                <p id="auth-subtitle" class="auth-text" style="margin-bottom: 20px; color:#666;">Login to continue</p>
+                
+                <input type="text" id="auth-username" class="custom-input hidden" placeholder="Username (Display Name)">
+                <input type="email" id="auth-email" class="custom-input" placeholder="Email Address">
+                <input type="password" id="auth-pass" class="custom-input" placeholder="Password">
+                
+                <button class="btn-primary" onclick="handleAuth()" id="auth-btn">Log In</button>
+                <div onclick="toggleAuthMode()" id="auth-toggle" style="margin-top:20px; font-size:13px; color:#888; cursor:pointer;">Create an Account</div>
+            </div>
+        </div>
+
+        <!-- === MAIN SCREEN === -->
+        <div id="main-screen" class="screen">
+            <header class="app-header">
+                <h3>NativeChat</h3>
+                <i class="fas fa-ellipsis-v"></i>
+            </header>
+
+            <div class="fab" onclick="showCodeModal()">
+                <i class="fas fa-plus"></i>
+            </div>
+
+            <!-- CHAT TAB -->
+            <div id="tab-chats" class="scroll-content"></div>
+
+            <!-- SEARCH TAB -->
+            <div id="tab-search" class="scroll-content" style="display: none;">
+                <div class="search-bar">
+                    <input type="text" id="search-input" class="custom-input" placeholder="Search by name..." onkeyup="searchUsers()">
+                </div>
+                <div id="search-results"></div>
+            </div>
+
+            <!-- PREMIUM TAB -->
+            <div id="tab-premium" class="scroll-content" style="display: none;">
+                <div class="premium-header">
+                    <i class="fas fa-crown premium-icon"></i>
+                    <h3>Premium Features</h3>
+                    <p style="font-size:13px; color:#888;">Unlock exclusive features today!</p>
+                </div>
+
+                <div class="warning-text">
+                    ⚠️ PAYMENT SCREENSHOT IS COMPULSORY FOR APPROVAL!
+                </div>
+                
+                <div style="text-align: center;">
+                    <span id="premium-status-badge" class="status-badge" style="display:none; padding: 5px 15px; border-radius: 20px; font-size: 12px; font-weight: bold; margin-bottom: 15px; display:inline-block;"></span>
+                </div>
+
+                <div class="plan-card" onclick="selectPlan('1 Month Plan', 49, 30)">
+                    <div class="plan-name">1 Month Plan</div>
+                    <div class="plan-price">₹49 <span class="plan-duration">/mo</span></div>
+                    <p style="font-size:12px; margin-top:10px; color:#666;">• Unlimited Messages<br>• Professional Blue Badge</p>
+                </div>
+
+                <div class="plan-card" onclick="selectPlan('6 Months Plan', 149, 180)">
+                    <div class="best-value">POPULAR</div>
+                    <div class="plan-name">6 Months Plan</div>
+                    <div class="plan-price">₹149 <span class="plan-duration">/6mo</span></div>
+                    <p style="font-size:12px; margin-top:10px; color:#666;">• Save 50%<br>• Professional Blue Badge</p>
+                </div>
+
+                <div class="plan-card" onclick="selectPlan('1 Year Plan', 300, 365)">
+                    <div class="best-value" style="background:#000; color:#fff;">BEST VALUE</div>
+                    <div class="plan-name">1 Year Plan</div>
+                    <div class="plan-price">₹300 <span class="plan-duration">/yr</span></div>
+                    <p style="font-size:12px; margin-top:10px; color:#666;">• Save 60%<br>• All Features Unlocked</p>
+                </div>
+                <p style="text-align:center; font-size:11px; color:#aaa; margin-top:20px; padding:0 20px;">
+                    Click a plan to pay via UPI. After payment, upload the screenshot to activate.
+                </p>
+            </div>
+
+            <!-- PROFILE TAB (UPDATED WITH DIRECT UPLOAD) -->
+            <div id="tab-profile" class="scroll-content" style="display: none;">
+                <div style="text-align: center; padding: 30px 20px;">
+                    
+                    <!-- NEW: Clickable Profile Picture Container -->
+                    <div class="profile-pic-wrapper" onclick="document.getElementById('profile-file-input').click()">
+                        <img id="my-profile-pic" src="" class="profile-pic-img">
+                        <div class="camera-overlay"><i class="fas fa-camera"></i></div>
+                    </div>
+                    
+                    <!-- Hidden Input for Profile Photo -->
+                    <input type="file" id="profile-file-input" accept="image/*" hidden onchange="previewProfileImage(this)">
+
+                    <div style="display: flex; justify-content: center; align-items: center; flex-direction: column;">
+                        <div style="display: flex; align-items: center;">
+                            <h3 id="my-username-disp">Username</h3>
+                            <i id="profile-badge-icon" class="fas fa-check-circle verified-badge"></i>
+                        </div>
+                        <div id="my-plan-chip" class="active-plan-chip"></div>
+                    </div>
+                    
+                    <div style="text-align: left; margin-top: 20px;">
+                        <label class="profile-label">DISPLAY NAME</label>
+                        <input type="text" id="edit-name" class="custom-input" placeholder="Enter new name">
+                        
+                        <!-- REMOVED URL INPUT, AS UPLOAD IS DIRECT NOW -->
+
+                        <label class="profile-label">STATUS</label>
+                        <input type="text" id="edit-status" class="custom-input" placeholder="Status">
+                    </div>
+
+                    <button class="btn-primary" onclick="updateProfile()">Save Changes</button>
+                    <button class="btn-primary" style="background:#333;" onclick="logout()">Logout</button>
+                </div>
+            </div>
+
+            <nav class="bottom-nav">
+                <div class="nav-item active" onclick="switchTab('chats')">
+                    <i class="fas fa-comment-alt"></i>
+                    <span class="nav-label">Chats</span>
+                </div>
+                <div class="nav-item" onclick="switchTab('search')">
+                    <i class="fas fa-search"></i>
+                    <span class="nav-label">Search</span>
+                </div>
+                <div class="nav-item" onclick="switchTab('premium')">
+                    <i class="fas fa-crown"></i>
+                    <span class="nav-label">Premium</span>
+                </div>
+                <div class="nav-item" onclick="switchTab('profile')">
+                    <i class="fas fa-user"></i>
+                    <span class="nav-label">Profile</span>
+                </div>
+            </nav>
+        </div>
+
+        <!-- === CHAT ROOM SCREEN === -->
+        <div id="chat-room" class="screen">
+            <div class="chat-header">
+                <i class="fas fa-arrow-left back-btn" onclick="closeChat()"></i>
+                <img id="chat-header-img" src="" class="header-avatar">
+                <div style="flex:1; display:flex; flex-direction:column;">
+                    <div style="display:flex; align-items:center;">
+                        <h4 id="chat-header-name" style="margin-right: 5px;">User</h4>
+                        <i id="chat-header-badge" class="fas fa-check-circle verified-badge" style="color: white !important;"></i>
+                    </div>
+                    <p id="chat-header-status" style="font-size:11px; margin:0; opacity:0.8;">Online</p>
+                </div>
+                <i class="fas fa-palette" style="margin-right:15px; cursor:pointer;" onclick="showThemeModal()"></i>
+                <i class="fas fa-phone-alt"></i>
+            </div>
+            
+            <div id="messages" class="messages-container"></div>
+            
+            <input type="file" id="img-upload" accept="image/*" hidden onchange="handleImageUpload(this)">
+
+            <div class="chat-footer-wrapper">
+                <div id="msg-limit-text" class="limit-indicator">Free Messages Today: <span id="limit-count">0</span>/10</div>
+                <div class="chat-input-area">
+                    <i class="fas fa-image" style="color:#888; font-size:20px;" onclick="document.getElementById('img-upload').click()"></i>
+                    <input type="text" id="msg-input" class="msg-input" placeholder="Message...">
+                    <button class="send-btn" onclick="sendMessage()"><i class="fas fa-paper-plane"></i></button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- === MODALS === -->
+    <div id="code-modal" class="modal">
+        <div class="modal-box">
+            <h3>Start Chat</h3>
+            <div style="display:flex; justify-content:center; gap:10px; margin:15px 0;">
+                <button class="btn-primary" style="padding:8px; font-size:12px;" onclick="toggleCodeView('join')">Join Code</button>
+                <button class="btn-primary" style="padding:8px; font-size:12px; background:#444;" onclick="toggleCodeView('create')">Create Code</button>
+            </div>
+            <div id="view-join-code">
+                <input type="number" id="join-code-input" class="custom-input" placeholder="Enter 5-digit Code" maxlength="5">
+                <button class="btn-primary" onclick="joinByCode()">Connect</button>
+            </div>
+            <div id="view-create-code" style="display:none;">
+                <div id="my-generated-code" class="code-display">-----</div>
+                <button class="btn-primary" onclick="generateCode()">Generate My Code</button>
+            </div>
+            <button class="btn-primary" style="background:#888; margin-top:10px;" onclick="document.getElementById('code-modal').style.display='none'">Close</button>
+        </div>
+    </div>
+
+    <!-- PAYMENT MODAL -->
+    <div id="payment-modal" class="modal">
+        <div class="modal-box">
+            <i class="fas fa-wallet" style="font-size:40px; color:var(--primary-grad); margin-bottom:10px;"></i>
+            
+            <!-- Step 1: Confirm Payment -->
+            <div id="pay-step-1">
+                <h3>Payment Pending</h3>
+                <p style="font-size:12px; color:#666; margin-bottom:15px;">Please complete the payment in your UPI app for <b><span id="step1-plan"></span></b>.</p>
+                <button class="btn-primary" onclick="showUTRStep()" style="background:var(--green-badge)">I Have Paid</button>
+                <button class="btn-primary" style="background:#888; margin-top:5px" onclick="document.getElementById('payment-modal').style.display='none'">Cancel</button>
+            </div>
+
+            <!-- Step 2: Upload Screenshot -->
+            <div id="pay-step-2" style="display:none;">
+                <h3>Verify Payment</h3>
+                
+                <p class="warning-text" style="font-size:11px; padding:5px; margin:5px 0;">PAYMENT SCREENSHOT IS COMPULSORY!</p>
+                
+                <input type="file" id="pay-screenshot" accept="image/*" class="hidden" onchange="previewScreenshot(this)">
+                <div class="upload-box" onclick="document.getElementById('pay-screenshot').click()">
+                    <i class="fas fa-camera" style="font-size:24px; color:#888;"></i><br>
+                    <span style="font-size:12px; color:#666">Click to Upload Screenshot</span>
+                </div>
+                <img id="scr-preview" class="screenshot-preview">
+
+                <input type="text" id="payment-utr" class="custom-input" placeholder="Enter UTR (Optional)">
+                <button class="btn-primary" onclick="submitPaymentDetails()">Submit</button>
+                <button class="btn-primary" style="background:#888; margin-top:5px" onclick="document.getElementById('payment-modal').style.display='none'">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="theme-modal" class="modal">
+        <div class="modal-box">
+            <h3>Choose Theme</h3>
+            <div class="theme-grid">
+                <div class="theme-opt" style="background:#e5ddd5" onclick="setTheme('')"></div>
+                <div class="theme-opt" style="background:#ffcdd2" onclick="setTheme('theme-love')"></div>
+                <div class="theme-opt" style="background:#b2ebf2" onclick="setTheme('theme-ocean')"></div>
+                <div class="theme-opt" style="background:#c8e6c9" onclick="setTheme('theme-forest')"></div>
+                <div class="theme-opt" style="background:#ffe0b2" onclick="setTheme('theme-sunset')"></div>
+                <div class="theme-opt" style="background:#e1bee7" onclick="setTheme('theme-galaxy')"></div>
+                <div class="theme-opt" style="background:#2c3e50" onclick="setTheme('theme-midnight')"></div>
+            </div>
+            <button class="btn-primary" style="margin-top:15px; background:#888" onclick="document.getElementById('theme-modal').style.display='none'">Close</button>
+        </div>
+    </div>
+
+    <div id="ctx-menu" class="context-menu">
+        <div class="ctx-item" onclick="deleteMessage()">
+            <i class="fas fa-trash"></i> Delete For Everyone
+        </div>
+    </div>
+
+    <div id="toast" class="toast">Notification</div>
+    <audio id="notif-sound" src="https://assets.mixkit.co/active_storage/sfx/2354/2354-preview.mp3"></audio>
+
+    <!-- FIREBASE -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+
+    <script>
+        // ==========================================
+        // 🔹 ADMIN CONFIGURATION 🔹
+        // ==========================================
+        let ADMIN_UPI_ID = ""; 
+        const ADMIN_NAME = "NativeChat Admin";
+
+        // ==========================================
+        // 🔹 FIREBASE CONFIGURATION 🔹
+        // ==========================================
+        const firebaseConfig = {
+  apiKey: 🔥🔥🔥🔥🔥🔥
+  authDomain: 🔥🔥🔥🔥
+  databaseURL: 🔥🔥🔥
+  projectId: 🔥🔥🔥🔥🔥🔥
+  storageBucket: 🔥🔥🔥🔥
+  messagingSenderId: 
+  appId: 
+  measurementId: 
+};
+
+        try { firebase.initializeApp(firebaseConfig); } catch(e) { console.log(e); }
+        const db = firebase.database();
+        const auth = firebase.auth();
+
+        // 🔹 VARIABLES 🔹
+        let currentUser = null;
+        let currentChatId = null;
+        let otherUserId = null;
+        let isLoginMode = true;
+        let listeners = {};
+        let selectedMsgId = null;
+        
+        let newProfileBase64 = null; // Store temp profile image
+
+        // Payment Variables
+        let currentSelectedPlan = null;
+        let currentPlanAmount = 0;
+        let currentPlanDays = 0;
+        let currentPaymentScreenshot = null; // Base64
+
+        // Message Limit Variables
+        const FREE_DAILY_LIMIT = 10;
+        let dailyCount = 0;
+        let isPremiumUser = false;
+
+        // ==========================================
+        // 🔹 AUTH LOGIC 🔹
+        // ==========================================
+        function toggleAuthMode() {
+            isLoginMode = !isLoginMode;
+            document.getElementById('auth-subtitle').innerText = isLoginMode ? "Login to continue" : "Create new account";
+            document.getElementById('auth-btn').innerText = isLoginMode ? "Log In" : "Sign Up";
+            document.getElementById('auth-toggle').innerText = isLoginMode ? "Create an Account" : "Already have an account? Login";
+            if(isLoginMode) document.getElementById('auth-username').classList.add('hidden');
+            else document.getElementById('auth-username').classList.remove('hidden');
+        }
+
+        function handleAuth() {
+            const email = document.getElementById('auth-email').value.trim();
+            const pass = document.getElementById('auth-pass').value.trim();
+            const username = document.getElementById('auth-username').value.trim();
+
+            if(!email || !pass) return showToast("Enter Email & Password");
+
+            if(isLoginMode) {
+                auth.signInWithEmailAndPassword(email, pass).catch(e => showToast(e.message));
+            } else {
+                if(!username) return showToast("Enter a Username");
+                auth.createUserWithEmailAndPassword(email, pass)
+                .then((res) => {
+                    const uid = res.user.uid;
+                    const userData = {
+                        username: username,
+                        email: email,
+                        avatar: `https://ui-avatars.com/api/?name=${username}&background=random`,
+                        status: "Hey! I am using NativeChat",
+                        id: uid,
+                        isPremium: false,
+                        dailyUsage: { count: 0, date: new Date().toDateString() }
+                    };
+                    db.ref('users/' + uid).set(userData).then(() => showToast("Account Created!"));
+                })
+                .catch(e => showToast(e.message));
+            }
+        }
+
+        auth.onAuthStateChanged(user => {
+            if (user) {
+                db.ref('users/' + user.uid).once('value', s => {
+                    if(s.exists()) loginSuccess(user.uid, s.val());
+                });
+            } else {
+                document.getElementById('auth-screen').classList.add('active');
+                document.getElementById('main-screen').classList.remove('active');
+            }
+        });
+
+        function loginSuccess(uid, data) {
+            currentUser = data;
+            currentUser.id = uid;
+            db.ref(`users/${uid}`).update({ online: true });
+            db.ref(`users/${uid}`).onDisconnect().update({ online: false });
+            document.getElementById('auth-screen').classList.remove('active');
+            document.getElementById('main-screen').classList.add('active');
+            
+            // INITIALIZE
+            loadProfile();
+            loadChats();
+            checkPremiumStatus(); 
+            loadAdminUPI();
+            syncDailyUsage();
+        }
+
+        function logout() {
+            if(currentUser) db.ref(`users/${currentUser.id}`).update({ online: false });
+            auth.signOut().then(() => location.reload());
+        }
+
+        // ==========================================
+        // 🔹 MESSAGE LIMIT LOGIC 🔹
+        // ==========================================
+        
+        function syncDailyUsage() {
+            db.ref(`users/${currentUser.id}/dailyUsage`).on('value', snapshot => {
+                const data = snapshot.val();
+                const todayStr = new Date().toDateString();
+
+                if (data && data.date === todayStr) {
+                    dailyCount = data.count || 0;
+                } else {
+                    dailyCount = 0;
+                    db.ref(`users/${currentUser.id}/dailyUsage`).update({
+                        date: todayStr,
+                        count: 0
+                    });
+                }
+                updateLimitUI();
+            });
+        }
+
+        function updateLimitUI() {
+            const limitText = document.getElementById('msg-limit-text');
+            const limitCountSpan = document.getElementById('limit-count');
+            
+            if (isPremiumUser) {
+                limitText.style.display = 'none';
+            } else {
+                limitText.style.display = 'block';
+                limitCountSpan.innerText = dailyCount;
+                if (dailyCount >= FREE_DAILY_LIMIT) {
+                    limitCountSpan.style.color = 'red';
+                } else {
+                    limitCountSpan.style.color = '#fd1d1d';
+                }
+            }
+        }
+
+        function checkCanSendMessage() {
+            if (isPremiumUser) return true;
+            if (dailyCount >= FREE_DAILY_LIMIT) {
+                if(confirm("Daily Limit Reached (10 Messages). Upgrade to Premium for Unlimited chatting?")) {
+                    switchTab('premium');
+                    closeChat();
+                }
+                return false;
+            }
+            return true;
+        }
+
+        function incrementMessageCount() {
+            if (isPremiumUser) return;
+            const todayStr = new Date().toDateString();
+            const newCount = dailyCount + 1;
+            db.ref(`users/${currentUser.id}/dailyUsage`).set({
+                date: todayStr,
+                count: newCount
+            });
+        }
+
+        // ==========================================
+        // 🔹 PREMIUM / PAYMENT LOGIC 🔹
+        // ==========================================
+        
+        function loadAdminUPI() {
+            db.ref('admin_settings/upi_id').on('value', snapshot => {
+                if(snapshot.exists()) {
+                    ADMIN_UPI_ID = snapshot.val();
+                }
+            });
+        }
+
+        function selectPlan(planName, amount, days) {
+            if(!currentUser) return;
+            
+            if(!ADMIN_UPI_ID || ADMIN_UPI_ID === "") {
+                showToast("Admin has not set UPI ID yet. Try later.");
+                return;
+            }
+
+            currentSelectedPlan = planName;
+            currentPlanAmount = amount;
+            currentPlanDays = days; 
+            currentPaymentScreenshot = null; 
+            
+            // UI Reset
+            document.getElementById('pay-screenshot').value = "";
+            document.getElementById('scr-preview').style.display = "none";
+            document.getElementById('payment-utr').value = "";
+
+            const upiLink = `upi://pay?pa=${ADMIN_UPI_ID}&pn=${encodeURIComponent(ADMIN_NAME)}&am=${amount}&cu=INR&tn=Premium_${planName.replace(/ /g, "")}`;
+            window.location.href = upiLink;
+
+            document.getElementById('step1-plan').innerText = planName;
+            document.getElementById('pay-step-1').style.display = 'block';
+            document.getElementById('pay-step-2').style.display = 'none';
+            document.getElementById('payment-modal').style.display = 'flex';
+        }
+
+        function showUTRStep() {
+            document.getElementById('pay-step-1').style.display = 'none';
+            document.getElementById('pay-step-2').style.display = 'block';
+        }
+
+        function previewScreenshot(input) {
+            const file = input.files[0];
+            if (!file) return;
+
+            showToast("Processing Image...");
+
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                const img = new Image();
+                img.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    const ctx = canvas.getContext('2d');
+                    
+                    const MAX_WIDTH = 500;
+                    const MAX_HEIGHT = 800;
+                    let width = img.width;
+                    let height = img.height;
+
+                    if (width > height) {
+                        if (width > MAX_WIDTH) {
+                            height *= MAX_WIDTH / width;
+                            width = MAX_WIDTH;
+                        }
+                    } else {
+                        if (height > MAX_HEIGHT) {
+                            width *= MAX_HEIGHT / height;
+                            height = MAX_HEIGHT;
+                        }
+                    }
+
+                    canvas.width = width;
+                    canvas.height = height;
+                    ctx.drawImage(img, 0, 0, width, height);
+
+                    const dataUrl = canvas.toDataURL('image/jpeg', 0.5); 
+                    currentPaymentScreenshot = dataUrl;
+                    
+                    const preview = document.getElementById('scr-preview');
+                    preview.src = dataUrl;
+                    preview.style.display = 'block';
+                }
+                img.src = event.target.result;
+            }
+            reader.readAsDataURL(file);
+        }
+
+        function submitPaymentDetails() {
+            const utr = document.getElementById('payment-utr').value.trim();
+            
+            if(!currentPaymentScreenshot) {
+                return showToast("ERROR: PAYMENT SCREENSHOT IS COMPULSORY!");
+            }
+
+            const requestData = {
+                userId: currentUser.id,
+                username: currentUser.username,
+                plan: currentSelectedPlan,
+                amount: currentPlanAmount,
+                days: currentPlanDays,
+                utr: utr || "Not Provided",
+                screenshot: currentPaymentScreenshot,
+                status: 'pending',
+                timestamp: firebase.database.ServerValue.TIMESTAMP
+            };
+
+            db.ref('premium_requests/' + currentUser.id).set(requestData)
+            .then(() => {
+                document.getElementById('payment-modal').style.display = 'none';
+                showToast("Submitted! Waiting for approval.");
+            })
+            .catch(e => showToast("Error: " + e.message));
+        }
+
+        function checkPremiumStatus() {
+            if(!currentUser) return;
+            const badge = document.getElementById('premium-status-badge');
+            
+            db.ref('premium_requests/' + currentUser.id).on('value', s => {
+                if(s.exists()) {
+                    const data = s.val();
+                    badge.style.display = 'inline-block';
+                    if(data.status === 'pending') {
+                        badge.style.background = '#fff3e0'; badge.style.color = '#f57c00';
+                        badge.innerText = 'STATUS: PENDING APPROVAL';
+                    } else {
+                         verifySubscriptionValidity();
+                    }
+                } else {
+                    badge.style.display = 'none';
+                    verifySubscriptionValidity();
+                }
+            });
+        }
+
+        function verifySubscriptionValidity() {
+            db.ref(`users/${currentUser.id}/premiumExpiry`).on('value', snapshot => {
+                const expiry = snapshot.val();
+                const badge = document.getElementById('premium-status-badge');
+                const profileBadge = document.getElementById('profile-badge-icon');
+                const planChip = document.getElementById('my-plan-chip');
+                
+                if (expiry && expiry > Date.now()) {
+                    isPremiumUser = true;
+                    db.ref(`users/${currentUser.id}`).update({ isPremium: true });
+
+                    profileBadge.style.display = 'inline-block';
+
+                    db.ref(`users/${currentUser.id}/activePlan`).once('value', s => {
+                        const planName = s.val() || "Premium Member";
+                        planChip.innerText = planName;
+                        planChip.style.display = 'inline-block';
+                    });
+
+                    badge.style.display = 'inline-block';
+                    badge.style.background = '#e8f5e9'; badge.style.color = '#2e7d32';
+                    const date = new Date(expiry).toLocaleDateString();
+                    badge.innerText = `ACTIVE (Exp: ${date})`;
+                } else {
+                    isPremiumUser = false;
+                    db.ref(`users/${currentUser.id}`).update({ isPremium: false });
+                    
+                    profileBadge.style.display = 'none';
+                    planChip.style.display = 'none';
+                    
+                    if(badge.innerText.includes("ACTIVE")) {
+                        badge.style.background = '#ffebee'; badge.style.color = '#c62828';
+                        badge.innerText = 'SUBSCRIPTION EXPIRED';
+                    }
+                }
+                updateLimitUI();
+            });
+        }
+
+        // ==========================================
+        // 🔹 PROFILE (UPDATED WITH IMAGE UPLOAD) 🔹
+        // ==========================================
+        function loadProfile() {
+            document.getElementById('my-username-disp').innerText = currentUser.username;
+            document.getElementById('my-profile-pic').src = currentUser.avatar;
+            document.getElementById('edit-name').value = currentUser.username;
+            // Removed URL set logic
+            document.getElementById('edit-status').value = currentUser.status;
+            db.ref(`users/${currentUser.id}/chatCode`).once('value', s => {
+                if(s.exists()) document.getElementById('my-generated-code').innerText = s.val();
+            });
+            verifySubscriptionValidity(); 
+        }
+
+        // 🔹 NEW: Handle Profile Image Selection & Compression 🔹
+        function previewProfileImage(input) {
+            const file = input.files[0];
+            if(!file) return;
+            
+            showToast("Processing Image...");
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    const ctx = canvas.getContext('2d');
+                    
+                    // Resize to a reasonable avatar size (e.g. 300x300 max)
+                    const MAX_SIZE = 300;
+                    let width = img.width;
+                    let height = img.height;
+
+                    if (width > height) {
+                        if (width > MAX_SIZE) {
+                            height *= MAX_SIZE / width;
+                            width = MAX_SIZE;
+                        }
+                    } else {
+                        if (height > MAX_SIZE) {
+                            width *= MAX_SIZE / height;
+                            height = MAX_SIZE;
+                        }
+                    }
+
+                    canvas.width = width;
+                    canvas.height = height;
+                    ctx.drawImage(img, 0, 0, width, height);
+
+                    // Compress to JPEG 0.5 quality
+                    newProfileBase64 = canvas.toDataURL('image/jpeg', 0.5);
+                    
+                    // Show preview instantly
+                    document.getElementById('my-profile-pic').src = newProfileBase64;
+                    showToast("Photo Selected! Click 'Save Changes'");
+                }
+                img.src = e.target.result;
+            }
+            reader.readAsDataURL(file);
+        }
+
+        function updateProfile() {
+            const name = document.getElementById('edit-name').value.trim();
+            const st = document.getElementById('edit-status').value.trim();
+            
+            if(!name) return showToast("Name cannot be empty");
+            
+            // Use new image if selected, otherwise keep old one
+            const finalAvatar = newProfileBase64 ? newProfileBase64 : currentUser.avatar;
+
+            db.ref(`users/${currentUser.id}`).update({ username: name, avatar: finalAvatar, status: st }).then(() => {
+                currentUser.username = name; 
+                currentUser.avatar = finalAvatar; 
+                currentUser.status = st;
+                newProfileBase64 = null; // Reset temp variable
+                loadProfile(); 
+                showToast("Profile Updated!");
+            });
+        }
+
+        // ==========================================
+        // 🔹 SEARCH 🔹
+        // ==========================================
+        function searchUsers() {
+            const q = document.getElementById('search-input').value.toLowerCase();
+            const div = document.getElementById('search-results');
+            div.innerHTML = '';
+            if(q.length < 1) return;
+
+            db.ref('users').once('value', s => {
+                s.forEach(c => {
+                    const u = c.val();
+                    if(u.id !== currentUser.id) {
+                        if(u.username.toLowerCase().includes(q)) {
+                            const badgeHtml = u.isPremium ? '<i class="fas fa-check-circle verified-badge" style="display:inline-block"></i>' : '';
+                            div.innerHTML += `<div class="chat-item" onclick="startChat('${u.id}', '${u.username}', '${u.avatar}')">
+                                <img src="${u.avatar}" class="avatar">
+                                <div class="chat-info"><div class="chat-name">${u.username} ${badgeHtml}</div></div>
+                            </div>`;
+                        }
+                    }
+                });
+            });
+        }
+
+        // ==========================================
+        // 🔹 CHAT SYSTEM 🔹
+        // ==========================================
+        function loadChats() {
+            db.ref(`userChats/${currentUser.id}`).on('value', s => {
+                const div = document.getElementById('tab-chats');
+                div.innerHTML = '';
+                const chats = [];
+                s.forEach(c => chats.push(c.val()));
+                chats.sort((a,b) => b.timestamp - a.timestamp);
+                
+                chats.forEach(c => {
+                    const unreadClass = c.unread ? 'unread' : '';
+                    db.ref(`users/${c.targetId}`).once('value', uSnap => {
+                        const uData = uSnap.val() || {};
+                        const badgeHtml = uData.isPremium ? '<i class="fas fa-check-circle verified-badge" style="display:inline-block"></i>' : '';
+                        
+                        const itemHtml = `
+                        <div class="chat-item ${unreadClass}" onclick="startChat('${c.targetId}', '${c.name}', '${c.avatar}')">
+                            <div class="avatar-container">
+                                <img src="${c.avatar}" class="avatar">
+                                <span class="unread-dot"></span>
+                            </div>
+                            <div class="chat-info">
+                                <div class="chat-name">${c.name} ${badgeHtml}</div>
+                                <div class="chat-last-msg">${c.lastMsg}</div>
+                            </div>
+                        </div>`;
+                        div.insertAdjacentHTML('beforeend', itemHtml);
+                    });
+                });
+            });
+        }
+
+        function startChat(targetId, name, avatar) {
+            currentChatId = (currentUser.id < targetId) ? `${currentUser.id}_${targetId}` : `${targetId}_${currentUser.id}`;
+            otherUserId = targetId;
+            document.getElementById('chat-header-name').innerText = name;
+            document.getElementById('chat-header-img').src = avatar;
+
+            db.ref(`users/${targetId}/isPremium`).on('value', s => {
+                const isPrem = s.val();
+                const badge = document.getElementById('chat-header-badge');
+                badge.style.display = isPrem ? 'inline-block' : 'none';
+            });
+
+            db.ref(`userChats/${currentUser.id}/${targetId}`).update({ unread: false });
+            const savedTheme = localStorage.getItem(`theme_${currentChatId}`) || '';
+            document.getElementById('chat-room').className = 'screen active ' + savedTheme;
+            db.ref(`users/${targetId}/online`).on('value', s => {
+                document.getElementById('chat-header-status').innerText = s.val() ? "Online" : "Offline";
+            });
+            updateLimitUI(); 
+            loadMessages();
+        }
+
+        function closeChat() {
+            document.getElementById('chat-room').classList.remove('active');
+            if(listeners.msgs) db.ref(`messages/${currentChatId}`).off();
+            if(otherUserId) db.ref(`users/${otherUserId}/isPremium`).off();
+        }
+
+        function loadMessages() {
+            const div = document.getElementById('messages');
+            div.innerHTML = '';
+            if(listeners.msgs) db.ref(`messages/${currentChatId}`).off();
+            listeners.msgs = db.ref(`messages/${currentChatId}`).limitToLast(50);
+            listeners.msgs.on('child_added', s => {
+                const m = s.val();
+                const isMe = m.sender === currentUser.id;
+                const bubble = document.createElement('div');
+                bubble.className = `msg ${isMe ? 'sent' : 'received'}`;
+                bubble.id = `msg-${s.key}`;
+                bubble.innerHTML = `${m.type === 'img' ? `<img src="${m.text}" style="width:100%;border-radius:5px">` : m.text} <span class="msg-time">${new Date(m.timestamp).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}</span>`;
+                if(isMe) {
+                    bubble.addEventListener('contextmenu', (e) => { e.preventDefault(); showContextMenu(e.clientX, e.clientY, s.key); });
+                    let timer;
+                    bubble.addEventListener('touchstart', (e) => { timer = setTimeout(() => showContextMenu(e.touches[0].clientX, e.touches[0].clientY, s.key), 600); });
+                    bubble.addEventListener('touchend', () => clearTimeout(timer));
+                }
+                div.appendChild(bubble);
+                div.scrollTop = div.scrollHeight;
+                if(!isMe) document.getElementById('notif-sound').play().catch(()=>{});
+            });
+            listeners.msgs.on('child_removed', s => {
+                const el = document.getElementById(`msg-${s.key}`);
+                if(el) { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }
+            });
+        }
+
+        function sendMessage(type = 'text', val = null) {
+            if(!checkCanSendMessage()) return;
+
+            const input = document.getElementById('msg-input');
+            const txt = val || input.value.trim();
+            if(!txt) return;
+
+            db.ref(`messages/${currentChatId}`).push({
+                sender: currentUser.id, text: txt, type: type, timestamp: firebase.database.ServerValue.TIMESTAMP
+            });
+
+            incrementMessageCount();
+
+            const meta = { lastMsg: type==='img'?'Image':txt, timestamp: firebase.database.ServerValue.TIMESTAMP };
+            db.ref(`userChats/${currentUser.id}/${otherUserId}`).update({...meta, name: document.getElementById('chat-header-name').innerText, avatar: document.getElementById('chat-header-img').src, targetId: otherUserId});
+            db.ref(`userChats/${otherUserId}/${currentUser.id}`).update({...meta, name: currentUser.username, avatar: currentUser.avatar, targetId: currentUser.id, unread: true});
+            if(type === 'text') input.value = '';
+        }
+
+        // 🔹 DIRECT IMAGE UPLOAD LOGIC 🔹
+        function handleImageUpload(input) {
+            const file = input.files[0];
+            if (!file) return;
+
+            if(!checkCanSendMessage()) {
+                input.value = '';
+                return;
+            }
+
+            showToast("Compressing & Sending...");
+
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                const img = new Image();
+                img.onload = function() {
+                    const canvas = document.createElement('canvas');
+                    const ctx = canvas.getContext('2d');
+                    
+                    const MAX_WIDTH = 600;
+                    const MAX_HEIGHT = 600;
+                    let width = img.width;
+                    let height = img.height;
+
+                    if (width > height) {
+                        if (width > MAX_WIDTH) {
+                            height *= MAX_WIDTH / width;
+                            width = MAX_WIDTH;
+                        }
+                    } else {
+                        if (height > MAX_HEIGHT) {
+                            width *= MAX_HEIGHT / height;
+                            height = MAX_HEIGHT;
+                        }
+                    }
+
+                    canvas.width = width;
+                    canvas.height = height;
+                    ctx.drawImage(img, 0, 0, width, height);
+
+                    const dataUrl = canvas.toDataURL('image/jpeg', 0.6); 
+                    sendMessage('img', dataUrl);
+                }
+                img.src = event.target.result;
+            }
+            reader.readAsDataURL(file);
+            input.value = ''; 
+        }
+
+        // 🔹 EXTRAS 🔹
+        function showCodeModal() { document.getElementById('code-modal').style.display = 'flex'; }
+        function toggleCodeView(view) {
+            document.getElementById('view-join-code').style.display = view === 'join' ? 'block' : 'none';
+            document.getElementById('view-create-code').style.display = view === 'create' ? 'block' : 'none';
+        }
+        function generateCode() {
+            const code = Math.floor(10000 + Math.random() * 90000);
+            db.ref(`roomCodes/${code}`).set(currentUser.id).then(() => {
+                db.ref(`users/${currentUser.id}/chatCode`).set(code);
+                document.getElementById('my-generated-code').innerText = code;
+                showToast("Code Generated!");
+            });
+        }
+        async function joinByCode() {
+            const code = document.getElementById('join-code-input').value;
+            if(!code || code.length !== 5) return showToast("Enter 5-digit code");
+            const s = await db.ref(`roomCodes/${code}`).once('value');
+            if(!s.exists()) return showToast("Invalid Code");
+            const targetId = s.val();
+            if(targetId === currentUser.id) return showToast("Cannot chat with self");
+            const u = (await db.ref(`users/${targetId}`).once('value')).val();
+            document.getElementById('code-modal').style.display = 'none';
+            startChat(targetId, u.username, u.avatar);
+        }
+
+        function showContextMenu(x, y, msgId) {
+            selectedMsgId = msgId;
+            const menu = document.getElementById('ctx-menu');
+            if(x + 150 > window.innerWidth) x = window.innerWidth - 160;
+            if(y + 100 > window.innerHeight) y = window.innerHeight - 100;
+            menu.style.top = y + 'px'; menu.style.left = x + 'px'; menu.style.display = 'block';
+            document.addEventListener('click', () => menu.style.display = 'none', {once:true});
+        }
+        function deleteMessage() {
+            if(!selectedMsgId) return;
+            if(confirm("Delete this message for Everyone?")) { db.ref(`messages/${currentChatId}/${selectedMsgId}`).remove(); showToast("Message Deleted"); }
+            document.getElementById('ctx-menu').style.display = 'none';
+        }
+
+        function switchTab(t) {
+            document.querySelectorAll('.scroll-content').forEach(e => e.style.display='none');
+            document.getElementById(`tab-${t}`).style.display='block';
+            document.querySelectorAll('.nav-item').forEach(e => e.classList.remove('active'));
+            event.currentTarget.classList.add('active');
+        }
+        function showThemeModal() { document.getElementById('theme-modal').style.display = 'flex'; }
+        function setTheme(t) { document.getElementById('chat-room').className = 'screen active ' + t; localStorage.setItem(`theme_${currentChatId}`, t); document.getElementById('theme-modal').style.display = 'none'; }
+        
+        function showToast(m) { const t = document.getElementById('toast'); t.innerText=m; t.classList.add('show'); setTimeout(()=>t.classList.remove('show'), 3000); }
+    </script>
+</body>
+</html>
